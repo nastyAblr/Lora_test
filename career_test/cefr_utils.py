@@ -79,26 +79,41 @@ def build_cefr_breakdown(answers_dict: dict, language: str) -> dict[str, dict[st
 
 
 def infer_recommended_cefr(breakdown: dict[str, dict[str, int]]) -> str:
-    """Оценка уровня по полосам CEFR; при нехватке данных — по общей доле верных."""
-    for lev in reversed(CEFR_ORDER):
-        t = breakdown[lev]["total"]
-        c = breakdown[lev]["correct"]
-        if t >= 2 and c / t >= 0.55:
-            return lev
-        if t == 1 and c == 1:
-            return lev
+    """Уровень: с A1 к C2, пока в полосе хотя бы 2 вопроса и доля верных ≥ 50%.
 
+    Одна удача на одном вопросе C1/C2 больше не поднимает итог (старая логика с
+    обратным проходом и правилом «1 из 1 верно → этот уровень» давала C2 при 10/30).
+    Вопросы с t == 1 не расширяют рекомендацию вверх.
+    """
     tot_t = sum(breakdown[l]["total"] for l in CEFR_ORDER)
     tot_c = sum(breakdown[l]["correct"] for l in CEFR_ORDER)
     if tot_t == 0:
         return "A1"
+
+    qualified: str | None = None
+    for lev in CEFR_ORDER:
+        t = breakdown[lev]["total"]
+        c = breakdown[lev]["correct"]
+        if t == 0:
+            continue
+        ratio = c / t
+        if t >= 2:
+            if ratio >= 0.5:
+                qualified = lev
+            else:
+                break
+        # t == 1: не повышаем qualified (избегаем «1/1 на C2 → весь тест C2»)
+
+    if qualified is not None:
+        return qualified
+
     pct = tot_c / tot_t * 100
     bands = (
-        ("A1", 22),
-        ("A2", 38),
-        ("B1", 52),
-        ("B2", 65),
-        ("C1", 78),
+        ("A1", 28),
+        ("A2", 45),
+        ("B1", 58),
+        ("B2", 70),
+        ("C1", 85),
         ("C2", 101),
     )
     for lev, hi in bands:

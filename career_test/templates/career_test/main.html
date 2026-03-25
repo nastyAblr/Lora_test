@@ -138,20 +138,29 @@
             <div class="card-body">
                 <h5 class="card-title">
                     <i class="bi bi-ui-checks-grid text-primary"></i>
-                    Углублённые тесты по уровню (французский)
+                    Углублённые тесты по уровню (французский и английский)
                 </h5>
                 <p class="card-text text-muted small mb-3">
-                    Шесть отдельных тестов по <strong>60 вопросов</strong> для уровней A1–C2.
-                    После скрининга на французском на странице результата будет рекомендован подходящий уровень;
-                    отсюда можно начать любой уровень вручную.
+                    По <strong>60 вопросов</strong> на каждый уровень A1–C2. После скрининга на странице результата можно открыть рекомендованный уровень;
+                    ниже — ручной запуск для выбранного языка.
                 </p>
+                <p class="small fw-semibold mb-2">Français</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a1' %}?lang=fr">A1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a2' %}?lang=fr">A2 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b1' %}?lang=fr">B1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b2' %}?lang=fr">B2 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c1' %}?lang=fr">C1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c2' %}?lang=fr">C2 — 60</a>
+                </div>
+                <p class="small fw-semibold mb-2">English</p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a1' %}">A1 — 60</a>
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a2' %}">A2 — 60</a>
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b1' %}">B1 — 60</a>
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b2' %}">B2 — 60</a>
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c1' %}">C1 — 60</a>
-                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c2' %}">C2 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'a1' %}?lang=en">A1 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'a2' %}?lang=en">A2 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'b1' %}?lang=en">B1 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'b2' %}?lang=en">B2 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'c1' %}?lang=en">C1 — 60</a>
+                    <a class="btn btn-outline-danger btn-sm" href="{% url 'career_test:start_level_test' 'c2' %}?lang=en">C2 — 60</a>
                 </div>
             </div>
         </div>

@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-import logging, time
+import logging, random, time
 from .cefr_utils import (
     CEFR_DISPLAY_RU,
     CEFR_TO_SLUG,
@@ -104,31 +104,36 @@ def start_test(request):
 
 
 def start_level_test(request, level_slug):
-    """Углублённый тест на 60 вопросов для одного уровня CEFR (пока только FR)."""
+    """Углублённый тест на 60 вопросов для одного уровня CEFR (FR или EN)."""
     slug = (level_slug or "").lower()
     if slug not in LEVEL_SLUG_TO_CEFR:
         messages.error(request, "Неизвестный уровень.")
         return redirect('career_test:main')
 
+    lang = request.GET.get('lang') or request.session.get('test_language') or 'fr'
+    if lang not in ('fr', 'en'):
+        messages.warning(request, "Углублённые тесты доступны для французского и английского.")
+        return redirect('career_test:main')
+
     cefr = LEVEL_SLUG_TO_CEFR[slug]
     suite = cefr_to_suite_code(cefr)
-    n = Question.objects.filter(language='fr', suite=suite).count()
+    n = Question.objects.filter(language=lang, suite=suite).count()
     if n < LEVEL_DEEP_QUESTION_TARGET:
         messages.error(
             request,
-            f"Для уровня {cefr} в базе только {n} вопросов "
+            f"Для уровня {cefr} ({lang}) в базе только {n} вопросов "
             f"(нужно {LEVEL_DEEP_QUESTION_TARGET}).",
         )
         return redirect('career_test:main')
 
-    request.session['test_language'] = 'fr'
+    request.session['test_language'] = lang
     request.session['test_suite'] = suite
     request.session['answers'] = {}
     request.session['start_time'] = int(time.time())
     request.session['test_in_progress'] = True
 
     first_question = Question.objects.filter(
-        language='fr', suite=suite,
+        language=lang, suite=suite,
     ).order_by('order').first()
     if not first_question:
         messages.error(request, "Вопросы для этого уровня не найдены.")
@@ -184,6 +189,10 @@ def test_question(request, question_order):
         {'id': c.id, 'text': _choice_display_text(c)}
         for c in choices
     ]
+
+    if request.method != 'POST':
+        seed = f"{request.session.session_key or 'anon'}:{question.pk}"
+        random.Random(seed).shuffle(choices_list)
 
     try:
         questions_seq = list(
@@ -437,9 +446,10 @@ def test_result(request):
 
     recommended_slug = CEFR_TO_SLUG.get(recommended_cefr, 'a1')
     deep_suite_for_rec = cefr_to_suite_code(recommended_cefr)
-    deep_ready_fr = (
-        language == 'fr'
-        and level_deep_test_question_count('fr', deep_suite_for_rec) >= LEVEL_DEEP_QUESTION_TARGET
+    deep_ready = (
+        language in ('fr', 'en')
+        and level_deep_test_question_count(language, deep_suite_for_rec)
+        >= LEVEL_DEEP_QUESTION_TARGET
     )
 
     context = {
@@ -464,13 +474,9 @@ def test_result(request):
         'deep_test_slug': deep_slug,
         'next_deep_slug': next_deep_slug,
         'recommended_level_slug': recommended_slug,
-        'show_deep_level_cta': (
-            (not finished_deep)
-            and language == 'fr'
-            and deep_ready_fr
-        ),
+        'show_deep_level_cta': (not finished_deep) and deep_ready,
         'show_next_level_cta': finished_deep and bool(next_deep_slug),
-        'deep_level_note_fr_only': language != 'fr',
+        'deep_level_note_ru_only': (not finished_deep) and language == 'ru',
         'level_deep_target': LEVEL_DEEP_QUESTION_TARGET,
     }
     return render(request, 'career_test/result.html', context)
@@ -521,9 +527,10 @@ def test_result_detail(request, result_id):
 
     recommended_slug = CEFR_TO_SLUG.get(recommended_cefr, 'a1')
     deep_suite_for_rec = cefr_to_suite_code(recommended_cefr)
-    deep_ready_fr = (
-        result.test_language == 'fr'
-        and level_deep_test_question_count('fr', deep_suite_for_rec) >= LEVEL_DEEP_QUESTION_TARGET
+    deep_ready = (
+        result.test_language in ('fr', 'en')
+        and level_deep_test_question_count(result.test_language, deep_suite_for_rec)
+        >= LEVEL_DEEP_QUESTION_TARGET
     )
 
     context = {
@@ -548,9 +555,9 @@ def test_result_detail(request, result_id):
         'deep_test_slug': deep_slug,
         'next_deep_slug': next_deep_slug,
         'recommended_level_slug': recommended_slug,
-        'show_deep_level_cta': (not finished_deep) and result.test_language == 'fr' and deep_ready_fr,
+        'show_deep_level_cta': (not finished_deep) and deep_ready,
         'show_next_level_cta': finished_deep and bool(next_deep_slug),
-        'deep_level_note_fr_only': result.test_language != 'fr',
+        'deep_level_note_ru_only': (not finished_deep) and result.test_language == 'ru',
         'level_deep_target': LEVEL_DEEP_QUESTION_TARGET,
     }
     return render(request, 'career_test/result_detail.html', context)

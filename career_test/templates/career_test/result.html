@@ -92,7 +92,12 @@
         </table>
       </div>
       <p class="small text-muted mt-2 mb-0">
-        {% if finished_deep_test %}Статистика по этому углублённому тесту.{% else %}Вопросы смешанного теста сгруппированы по метке уровня CEFR.{% endif %}
+        {% if finished_deep_test %}
+          Статистика по этому углублённому тесту.
+        {% else %}
+          Здесь видно, по скольким вопросам каждой полосы (A1–C2) вы ответили верно.
+          Итоговый уровень выводится снизу вверх: нужна доля верных не ниже 50% минимум по двум вопросам в полосе; один случайный верный ответ на высоком уровне уровень сам по себе не повышает.
+        {% endif %}
       </p>
     </div>
     {% endif %}
@@ -126,7 +131,7 @@
             Отдельный тест на <strong>{{ level_deep_target }} вопросов</strong> только для уровня
             <strong>{{ recommended_cefr }}</strong> — так вы уточните знания по этой ступени.
           </p>
-          <a href="{% url 'career_test:start_level_test' recommended_level_slug %}"
+          <a href="{% url 'career_test:start_level_test' recommended_level_slug %}?lang={{ test_language }}"
              class="btn btn-lg quiz-submit-btn px-4">
             <i class="bi bi-play-circle me-2"></i>Начать тест {{ recommended_cefr }} ({{ level_deep_target }} вопросов)
           </a>
@@ -134,14 +139,14 @@
       {% elif show_next_level_cta %}
         <div class="quiz-course-card p-4 rounded-4 mb-0">
           <p class="mb-3">Перейти к проверке следующего уровня CEFR.</p>
-          <a href="{% url 'career_test:start_level_test' next_deep_slug %}" class="btn btn-lg quiz-submit-btn px-4">
+          <a href="{% url 'career_test:start_level_test' next_deep_slug %}?lang={{ test_language }}" class="btn btn-lg quiz-submit-btn px-4">
             <i class="bi bi-arrow-up-right-circle me-2"></i>Следующий уровень ({{ level_deep_target }} вопросов)
           </a>
         </div>
-      {% elif deep_level_note_fr_only %}
+      {% elif deep_level_note_ru_only %}
         <div class="alert alert-info border-0 quiz-empty-courses mb-0">
-          Углублённые тесты по {{ level_deep_target }} вопросов на каждый уровень CEFR сейчас подключены для
-          <strong>французского</strong>. Пройдите скрининг на FR, чтобы получить ссылку.
+          Углублённые тесты по {{ level_deep_target }} вопросов на уровни A1–C2 доступны для
+          <strong>французского</strong> и <strong>английского</strong>. Для русского скрининга отдельная углублённая ветка пока не подключена.
         </div>
       {% else %}
         <div class="alert alert-warning border-0 mb-0">

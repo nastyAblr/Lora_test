@@ -109,19 +109,19 @@
       <h2 class="h5 quiz-section-title"><i class="bi bi-journal-check me-2 text-primary"></i>Рекомендуемый тест</h2>
       {% if show_deep_level_cta %}
         <div class="quiz-course-card p-4 rounded-4 mb-0">
-          <a href="{% url 'career_test:start_level_test' recommended_level_slug %}" class="btn btn-lg quiz-submit-btn px-4">
+          <a href="{% url 'career_test:start_level_test' recommended_level_slug %}?lang={{ test_language }}" class="btn btn-lg quiz-submit-btn px-4">
             <i class="bi bi-play-circle me-2"></i>Тест {{ recommended_cefr }} ({{ level_deep_target }} вопросов)
           </a>
         </div>
       {% elif show_next_level_cta %}
         <div class="quiz-course-card p-4 rounded-4 mb-0">
-          <a href="{% url 'career_test:start_level_test' next_deep_slug %}" class="btn btn-lg quiz-submit-btn px-4">
+          <a href="{% url 'career_test:start_level_test' next_deep_slug %}?lang={{ test_language }}" class="btn btn-lg quiz-submit-btn px-4">
             <i class="bi bi-arrow-up-right-circle me-2"></i>Следующий уровень
           </a>
         </div>
-      {% elif deep_level_note_fr_only %}
+      {% elif deep_level_note_ru_only %}
         <div class="alert alert-info border-0 quiz-empty-courses mb-0">
-          Углублённые тесты доступны после скрининга на французском.
+          Углублённые тесты A1–C2 — для французского и английского; для русского скрининга эта ветка пока не подключена.
         </div>
       {% else %}
         <div class="alert alert-warning border-0 mb-0">Недостаточно вопросов в базе для выбранного уровня.</div>
