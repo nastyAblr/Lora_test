@@ -1,0 +1,82 @@
+{% extends 'career_test/base.html' %}
+
+{% block title %}Редактор вопросов{% endblock %}
+
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0">Редактор вопросов и ответов</h1>
+    <a class="btn btn-primary" href="{% url 'career_test:question_create' %}">
+      + Создать вопрос
+    </a>
+  </div>
+
+  <div class="mb-3">
+    <span class="text-muted small me-2">Язык:</span>
+    <a class="btn btn-outline-primary btn-sm {% if not selected_lang %}active{% endif %}"
+       href="?lang=&suite={{ selected_suite|urlencode }}">Все</a>
+    <a class="btn btn-outline-primary btn-sm {% if selected_lang == 'fr' %}active{% endif %}"
+       href="?lang=fr&suite={{ selected_suite|urlencode }}">Français</a>
+    <a class="btn btn-outline-danger btn-sm {% if selected_lang == 'en' %}active{% endif %}"
+       href="?lang=en&suite={{ selected_suite|urlencode }}">English</a>
+    <a class="btn btn-outline-success btn-sm {% if selected_lang == 'ru' %}active{% endif %}"
+       href="?lang=ru&suite={{ selected_suite|urlencode }}">Русский</a>
+  </div>
+
+  <div class="mb-4">
+    <span class="text-muted small me-2">Набор:</span>
+    <a class="btn btn-outline-secondary btn-sm {% if not selected_suite %}active{% endif %}"
+       href="?lang={{ selected_lang|urlencode }}&suite=">Все наборы</a>
+    {% for val, label in suite_choices %}
+      <a class="btn btn-outline-secondary btn-sm {% if selected_suite == val %}active{% endif %}"
+         href="?lang={{ selected_lang|urlencode }}&suite={{ val|urlencode }}"
+         title="{{ label }}">{{ val }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="row">
+    {% for q in questions %}
+      <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-start justify-content-between gap-2">
+              <div>
+                <div class="text-muted small">ID: {{ q.id }}</div>
+                <div class="h5 mb-1">{{ q.get_language_display }}</div>
+                <div class="text-muted small">Порядок: {{ q.order }} · {{ q.suite }}</div>
+              </div>
+            </div>
+
+            <hr />
+
+            {% if selected_lang == 'fr' %}
+              <div class="small text-muted mb-1">Вопрос (FR)</div>
+              <div class="mb-0">{{ q.text_fr|default_if_none:''|truncatechars:200 }}</div>
+            {% elif selected_lang == 'en' %}
+              <div class="small text-muted mb-1">Question (EN)</div>
+              <div class="mb-0">{{ q.text_en|default_if_none:''|truncatechars:200 }}</div>
+            {% elif selected_lang == 'ru' %}
+              <div class="small text-muted mb-1">Вопрос (RU)</div>
+              <div class="mb-0">{{ q.text_ru|truncatechars:200 }}</div>
+            {% else %}
+              <div class="small text-muted mb-1">RU</div>
+              <div class="mb-2">{{ q.text_ru|truncatechars:80 }}</div>
+              <div class="small text-muted mb-1">FR</div>
+              <div class="mb-2">{{ q.text_fr|default_if_none:''|truncatechars:80 }}</div>
+              <div class="small text-muted mb-1">EN</div>
+              <div>{{ q.text_en|default_if_none:''|truncatechars:80 }}</div>
+            {% endif %}
+
+            <div class="mt-3 d-flex gap-2">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'career_test:question_edit' q.pk %}">
+                Редактировать
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="alert alert-warning">Вопросов пока нет.</div>
+    {% endfor %}
+  </div>
+{% endblock %}
+

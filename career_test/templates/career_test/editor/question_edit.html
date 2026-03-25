@@ -1,0 +1,249 @@
+{% extends 'career_test/base.html' %}
+
+{% block title %}
+  {% if mode == 'create' %}Создание вопроса{% else %}Редактирование вопроса{% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">
+      {% if mode == 'create' %}Создание вопроса{% else %}Редактирование вопроса{% endif %}
+    </h1>
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+      {% if question and next_question %}
+        <button type="submit" form="question-edit-form" name="submit_action" value="next" class="btn btn-primary">
+          Сохранить и следующий
+        </button>
+        <a class="btn btn-outline-primary" href="{% url 'career_test:question_edit' next_question.pk %}"
+           title="Переход без сохранения текущих правок">
+          Следующий вопрос
+        </a>
+      {% endif %}
+      {% if question %}
+        <a class="btn btn-outline-danger" href="{% url 'career_test:question_delete' question.pk %}">
+          Удалить
+        </a>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{% url 'career_test:questions_list' %}">
+        Назад
+      </a>
+    </div>
+  </div>
+
+  <form method="POST" id="question-edit-form">
+    {% csrf_token %}
+
+    <div class="row">
+      <div class="col-lg-5 mb-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Вопрос</h2>
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            {% if question %}
+              <div class="text-muted small mb-2">
+                ID: {{ question.id }} / Язык: {{ question.get_language_display }}
+              </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label class="form-label">{{ form.language.label }}</label>
+              {{ form.language }}
+              {{ form.language.errors }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">{{ form.suite.label }}</label>
+              {{ form.suite }}
+              <div class="form-text">Скрининг — смешанный тест; level_* — углублённый набор на 60 вопросов.</div>
+              {{ form.suite.errors }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">{{ form.order.label }}</label>
+              {{ form.order }}
+              {{ form.order.errors }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">{{ form.cefr_level.label }}</label>
+              {{ form.cefr_level }}
+              {{ form.cefr_level.errors }}
+            </div>
+
+            {% if selected_question_lang == 'ru' %}
+              <div class="mb-3">
+                <label class="form-label">{{ form.text_ru.label }}</label>
+                {{ form.text_ru }}
+                {{ form.text_ru.errors }}
+              </div>
+              {{ form.text_fr.as_hidden }}
+              {{ form.text_en.as_hidden }}
+            {% elif selected_question_lang == 'fr' %}
+              <div class="mb-3">
+                <label class="form-label">{{ form.text_fr.label }}</label>
+                {{ form.text_fr }}
+                {{ form.text_fr.errors }}
+              </div>
+              {{ form.text_ru.as_hidden }}
+              {{ form.text_en.as_hidden }}
+            {% elif selected_question_lang == 'en' %}
+              <div class="mb-3">
+                <label class="form-label">{{ form.text_en.label }}</label>
+                {{ form.text_en }}
+                {{ form.text_en.errors }}
+              </div>
+              {{ form.text_ru.as_hidden }}
+              {{ form.text_fr.as_hidden }}
+            {% else %}
+              <div class="mb-3">
+                <label class="form-label">{{ form.text_ru.label }}</label>
+                {{ form.text_ru }}
+                {{ form.text_ru.errors }}
+              </div>
+              {{ form.text_fr.as_hidden }}
+              {{ form.text_en.as_hidden }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7 mb-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+              <div>
+                <h2 class="h5 mb-1">Варианты ответа</h2>
+                <div class="text-muted small">
+                  Нужно ровно <b>{{ answers_count }}</b> вариантов. Отметьте <b>один</b> правильный вариант.
+                  {% if selected_question_lang == 'fr' %}
+                    Для <b>французского</b> теста: вопрос по-французски, варианты на экране — <b>на русском</b> (поле RU обязательно).
+                  {% elif selected_question_lang == 'en' %}
+                    Для <b>английского</b> теста: вопрос по-английски, варианты на экране — <b>на русском</b> (поле RU обязательно).
+                  {% else %}
+                    Текст на экране — на языке теста; если пусто, подставляется RU → FR → EN.
+                  {% endif %}
+                </div>
+              </div>
+              <div>
+                {% if formset.non_form_errors %}
+                  <div class="alert alert-danger py-1 px-2 mb-0">
+                    {{ formset.non_form_errors }}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Количество вариантов (для языка {{ selected_question_lang|upper }})</label>
+              <select name="answers_count" class="form-select form-select-sm" style="max-width: 220px;">
+                <option value="2" {% if answers_count == 2 %}selected{% endif %}>2</option>
+                <option value="3" {% if answers_count == 3 %}selected{% endif %}>3</option>
+                <option value="4" {% if answers_count == 4 %}selected{% endif %}>4</option>
+                <option value="5" {% if answers_count == 5 %}selected{% endif %}>5</option>
+              </select>
+            </div>
+
+            {{ formset.management_form }}
+
+            {% for cf in formset.forms %}
+              <div class="card choice-card mb-3 {% if cf.instance.is_correct %}choice-card-correct{% endif %} {% if forloop.counter > answers_count %}d-none{% endif %}">
+                <div class="card-body">
+                  <div class="d-flex align-items-start justify-content-between gap-2">
+                    <div class="h6 mb-0">Вариант {{ forloop.counter }}</div>
+                    {% if cf.instance.pk %}
+                      <div class="text-muted small">ID: {{ cf.instance.pk }}</div>
+                    {% endif %}
+                  </div>
+
+                  <hr class="my-3" />
+
+                  {% if cf.non_field_errors %}
+                    <div class="alert alert-danger py-1 px-2 mb-2">
+                      {{ cf.non_field_errors }}
+                    </div>
+                  {% endif %}
+
+                  <div class="mb-2">
+                    <label class="form-label">{{ cf.sort_order.label }}</label>
+                    {{ cf.sort_order }}
+                    {{ cf.sort_order.errors }}
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label">{{ cf.text_ru.label }}</label>
+                    {{ cf.text_ru }}
+                    {{ cf.text_ru.errors }}
+                  </div>
+
+                  <details class="mb-2">
+                    <summary class="text-muted small" style="cursor:pointer;">
+                      Français / English (текст варианта)
+                    </summary>
+                    <div class="mt-2">
+                      <div class="mb-2">
+                        <label class="form-label">{{ cf.text_fr.label }}</label>
+                        {{ cf.text_fr }}
+                        {{ cf.text_fr.errors }}
+                      </div>
+                      <div class="mb-0">
+                        <label class="form-label">{{ cf.text_en.label }}</label>
+                        {{ cf.text_en }}
+                        {{ cf.text_en.errors }}
+                      </div>
+                    </div>
+                  </details>
+
+                  <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="form-check">
+                      {{ cf.is_correct }}
+                      <label class="form-check-label">{{ cf.is_correct.label }}</label>
+                    </div>
+                  </div>
+
+                  <details class="mb-2">
+                    <summary class="text-muted small" style="cursor:pointer;">
+                      Теги (для расчета результата)
+                    </summary>
+                    <div class="mt-2">
+                      <label class="form-label">{{ cf.tags.label }}</label>
+                      {{ cf.tags }}
+                      {{ cf.tags.errors }}
+                    </div>
+                  </details>
+
+                  {% if formset.can_delete %}
+                    <div class="form-check">
+                      {{ cf.DELETE }}
+                      <label class="form-check-label">Удалить этот вариант</label>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <button type="submit" name="submit_action" value="save" class="btn btn-success">
+                Сохранить
+              </button>
+              {% if question and next_question %}
+                <button type="submit" name="submit_action" value="next" class="btn btn-primary">
+                  Сохранить и следующий
+                </button>
+              {% endif %}
+              <a class="btn btn-outline-secondary" href="{% url 'career_test:questions_list' %}">
+                Отмена
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+{% endblock %}
+

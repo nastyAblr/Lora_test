@@ -1,0 +1,163 @@
+{% extends 'career_test/base.html' %}
+{% load static %}
+
+{% block title %}Результат теста{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="quiz-result-shell mx-auto">
+  <div class="quiz-result-hero text-center text-white py-4 px-3">
+    <div class="quiz-result-eyebrow">Спасибо за прохождение теста</div>
+    <h1 class="quiz-result-title h3 mb-2">Результат теста</h1>
+  </div>
+
+  <div class="quiz-result-body p-4 p-md-5">
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="quiz-stat-card h-100">
+          <div class="quiz-stat-icon text-primary"><i class="bi bi-check2-all"></i></div>
+          <div class="quiz-stat-label">Верных ответов</div>
+          <div class="quiz-stat-value">{{ correct_count }} / {{ total_questions }}</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="quiz-stat-card h-100">
+          <div class="quiz-stat-icon text-success"><i class="bi bi-stopwatch"></i></div>
+          <div class="quiz-stat-label">Время</div>
+          <div class="quiz-stat-value quiz-stat-value-sm">{{ time_text }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quiz-result-section mb-4">
+      <h2 class="h5 quiz-section-title"><i class="bi bi-folder2-open me-2 text-primary"></i>Категория</h2>
+      <div class="quiz-profile-card p-4 rounded-4 mb-0">
+        <p class="mb-0 fw-medium">{{ result_category_label }}</p>
+        <p class="small text-muted mb-0 mt-2">
+          {% if finished_deep_test %}
+            Углублённая проверка по уровню CEFR ({{ level_deep_target }} вопросов).
+          {% else %}
+            Скрининговый смешанный тест по уровням A1–C2.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="quiz-result-section mb-4">
+      <h2 class="h5 quiz-section-title"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Ваш уровень знаний</h2>
+      <div class="quiz-profile-card p-4 rounded-4">
+        {% if finished_deep_test %}
+          <h3 class="h5 mb-2">Завершён тест: {{ deep_cefr_label }}</h3>
+          <p class="mb-0 text-muted">
+            Верных ответов в этом углублённом тесте: <strong>{{ correct_count }} / {{ total_questions }}</strong>.
+          </p>
+        {% else %}
+          <h3 class="h5 mb-2">{{ recommended_cefr_label }}</h3>
+          <p class="mb-0 text-muted">
+            Ориентировочный уровень по результатам смешанного теста. Чтобы проверить именно этот уровень,
+            пройдите отдельный тест на {{ level_deep_target }} вопросов (рекомендация ниже).
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if cefr_breakdown_rows %}
+    <div class="quiz-result-section mb-4">
+      <h2 class="h5 quiz-section-title"><i class="bi bi-layers me-2 text-primary"></i>По полосам CEFR</h2>
+      <div class="table-responsive rounded-4 border">
+        <table class="table table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Уровень</th>
+              <th class="text-end">Верно</th>
+              <th class="text-end">Всего</th>
+              <th class="text-end">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in cefr_breakdown_rows %}
+              {% if row.total > 0 %}
+              <tr>
+                <td>{{ row.level }}</td>
+                <td class="text-end">{{ row.correct }}</td>
+                <td class="text-end">{{ row.total }}</td>
+                <td class="text-end">{% if row.pct is not None %}{{ row.pct }}%{% else %}—{% endif %}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted mt-2 mb-0">
+        {% if finished_deep_test %}Статистика по этому углублённому тесту.{% else %}Вопросы смешанного теста сгруппированы по метке уровня CEFR.{% endif %}
+      </p>
+    </div>
+    {% endif %}
+
+    {% if top_tags %}
+    <div class="quiz-result-section mb-4">
+      <h2 class="h5 quiz-section-title"><i class="bi bi-tags me-2 text-primary"></i>Темы (теги)</h2>
+      <div class="row g-3">
+        {% for tag_name, score in top_tags %}
+          <div class="col-md-4 col-sm-6">
+            <div class="quiz-tag-pill p-3 h-100">
+              <div class="fw-bold">{{ tag_name }}</div>
+              <div class="small text-white-50">
+                {{ score }}
+                {% if score == 1 %}балл{% elif score >= 2 and score <= 4 %}балла{% else %}баллов{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="quiz-result-section mb-4">
+      <h2 class="h5 quiz-section-title"><i class="bi bi-journal-check me-2 text-primary"></i>Рекомендуемый тест</h2>
+
+      {% if show_deep_level_cta %}
+        <div class="quiz-course-card p-4 rounded-4 mb-0">
+          <h3 class="h6 mb-2">Углублённая проверка уровня {{ recommended_cefr }}</h3>
+          <p class="text-muted small mb-3">
+            Отдельный тест на <strong>{{ level_deep_target }} вопросов</strong> только для уровня
+            <strong>{{ recommended_cefr }}</strong> — так вы уточните знания по этой ступени.
+          </p>
+          <a href="{% url 'career_test:start_level_test' recommended_level_slug %}"
+             class="btn btn-lg quiz-submit-btn px-4">
+            <i class="bi bi-play-circle me-2"></i>Начать тест {{ recommended_cefr }} ({{ level_deep_target }} вопросов)
+          </a>
+        </div>
+      {% elif show_next_level_cta %}
+        <div class="quiz-course-card p-4 rounded-4 mb-0">
+          <p class="mb-3">Перейти к проверке следующего уровня CEFR.</p>
+          <a href="{% url 'career_test:start_level_test' next_deep_slug %}" class="btn btn-lg quiz-submit-btn px-4">
+            <i class="bi bi-arrow-up-right-circle me-2"></i>Следующий уровень ({{ level_deep_target }} вопросов)
+          </a>
+        </div>
+      {% elif deep_level_note_fr_only %}
+        <div class="alert alert-info border-0 quiz-empty-courses mb-0">
+          Углублённые тесты по {{ level_deep_target }} вопросов на каждый уровень CEFR сейчас подключены для
+          <strong>французского</strong>. Пройдите скрининг на FR, чтобы получить ссылку.
+        </div>
+      {% else %}
+        <div class="alert alert-warning border-0 mb-0">
+          Для выбранного уровня в базе ещё не хватает вопросов. Добавьте или отредактируйте черновики в редакторе.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center pt-2">
+      <a href="{% url 'career_test:start_test' %}?lang={{ test_language }}" class="btn btn-lg quiz-submit-btn px-4">
+        <i class="bi bi-arrow-repeat me-2"></i>Пройти тест снова
+      </a>
+      <a href="{% url 'career_test:main' %}" class="btn btn-lg btn-outline-secondary px-4">
+        Главная
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

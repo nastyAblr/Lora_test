@@ -1,0 +1,255 @@
+{% extends 'career_test/base.html' %}
+
+{% block title %}Карьера Тест{% endblock %}
+
+{% block content %}
+
+{% if messages %}
+<div class="messages">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+<div class="text-center mt-5">
+    <h1 class="display-4 text-primary mb-3">Добро пожаловать на Тест по Знанию Языка</h1>
+    <p class="lead mb-4">Выберите язык и узнайте свой уровень владения</p>
+
+    <!-- Кнопки выбора языка -->
+    <div class="language-selection mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-4 mb-3">
+                <div class="card text-center border-primary shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="mb-3">
+                            <i class="bi bi-translate text-primary" style="font-size: 2.5rem;"></i>
+                        </div>
+                        <h4 class="card-title">Français</h4>
+                        <p class="card-text">Тест на французском языке</p>
+                        <div class="mt-auto d-grid gap-2">
+                            <a href="{% url 'career_test:start_test' %}?lang=fr"
+                               class="btn btn-primary btn-lg w-100">
+                                Начать тест на французском
+                            </a>
+                            <a href="{% url 'career_test:set_language' 'fr' %}"
+                               class="btn btn-outline-primary w-100">
+                                Только выбрать язык
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <div class="card text-center border-danger shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="mb-3">
+                            <i class="bi bi-globe-americas text-danger" style="font-size: 2.5rem;"></i>
+                        </div>
+                        <h4 class="card-title">English</h4>
+                        <p class="card-text">Тест на английском языке</p>
+                        <div class="mt-auto d-grid gap-2">
+                            <a href="{% url 'career_test:start_test' %}?lang=en"
+                               class="btn btn-danger btn-lg w-100">
+                                Начать тест на английском
+                            </a>
+                            <a href="{% url 'career_test:set_language' 'en' %}"
+                               class="btn btn-outline-danger w-100">
+                                Только выбрать язык
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <div class="card text-center border-success shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="mb-3">
+                            <i class="bi bi-flag text-success" style="font-size: 2.5rem;"></i>
+                        </div>
+                        <h4 class="card-title">Русский</h4>
+                        <p class="card-text">Тест на русском языке</p>
+                        <div class="mt-auto d-grid gap-2">
+                            <a href="{% url 'career_test:start_test' %}?lang=ru"
+                               class="btn btn-success btn-lg w-100">
+                                Начать тест на русском
+                            </a>
+                            <a href="{% url 'career_test:set_language' 'ru' %}"
+                               class="btn btn-outline-success w-100">
+                                Только выбрать язык
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Отображение выбранного языка и кнопка старта -->
+    {% if request.session.test_language %}
+    <div class="selected-language-section mb-5">
+        <div class="alert alert-info" role="alert">
+            <h4 class="alert-heading">
+                <i class="bi bi-check-circle-fill"></i>
+                Язык выбран:
+                {% if request.session.test_language == 'fr' %}
+                    <strong>Français (Французский)</strong>
+                {% elif request.session.test_language == 'en' %}
+                    <strong>English (Английский)</strong>
+                {% else %}
+                    <strong>Русский</strong>
+                {% endif %}
+            </h4>
+            <p class="mb-2">
+                Чтобы начать тест, нажмите <strong>«Начать тест на …»</strong> на карточке соответствующего языка выше.
+            </p>
+            {% if request.session.last_result_id %}
+                <p class="mb-2 small">
+                    <a href="{% url 'career_test:test_result_detail' request.session.last_result_id %}"
+                       class="alert-link">
+                        Посмотреть предыдущий результат
+                    </a>
+                </p>
+            {% endif %}
+            <p class="mb-0 small">
+                <a href="{% url 'career_test:set_language' request.session.test_language %}"
+                   class="text-muted">
+                    Изменить выбранный язык
+                </a>
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        Пожалуйста, выберите язык теста из предложенных вариантов выше.
+    </div>
+    {% endif %}
+
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card border-primary shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-ui-checks-grid text-primary"></i>
+                    Углублённые тесты по уровню (французский)
+                </h5>
+                <p class="card-text text-muted small mb-3">
+                    Шесть отдельных тестов по <strong>60 вопросов</strong> для уровней A1–C2.
+                    После скрининга на французском на странице результата будет рекомендован подходящий уровень;
+                    отсюда можно начать любой уровень вручную.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a1' %}">A1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'a2' %}">A2 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b1' %}">B1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'b2' %}">B2 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c1' %}">C1 — 60</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'career_test:start_level_test' 'c2' %}">C2 — 60</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Информационные карточки -->
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <div class="mb-3">
+                <i class="bi bi-lightbulb-fill text-warning" style="font-size: 2rem;"></i>
+            </div>
+            <h5>Определите уровень</h5>
+            <p>Узнайте свой текущий уровень владения выбранным языком.</p>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <div class="mb-3">
+                <i class="bi bi-bar-chart-fill text-success" style="font-size: 2rem;"></i>
+            </div>
+            <h5>Детальный анализ</h5>
+            <p>Получите подробный разбор ваших сильных и слабых сторон.</p>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <div class="mb-3">
+                <i class="bi bi-book-half text-primary" style="font-size: 2rem;"></i>
+            </div>
+            <h5>Персональные рекомендации</h5>
+            <p>Получите индивидуальные советы по дальнейшему обучению.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика (опционально) -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card border-light shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title text-center">
+                    <i class="bi bi-info-circle"></i>
+                    О тесте
+                </h5>
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h3 class="text-primary">
+                            {{ total_questions_fr|default:"0" }}
+                        </h3>
+                        <p class="text-muted">Вопросов на французском</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3 class="text-danger">
+                            {{ total_questions_en|default:"0" }}
+                        </h3>
+                        <p class="text-muted">Вопросов на английском</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3 class="text-success">
+                            {{ total_questions_ru|default:"0" }}
+                        </h3>
+                        <p class="text-muted">Вопросов на русском</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3 class="text-info">
+                            {{ total_users|default:"0" }}
+                        </h3>
+                        <p class="text-muted">Пользователей прошли тест</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .language-selection .card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .language-selection .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+
+    .selected-language-section .alert {
+        border-left: 5px solid;
+    }
+
+    .btn-lg {
+        font-weight: 500;
+        letter-spacing: 0.5px;
+    }
+</style>
+{% endblock %}
