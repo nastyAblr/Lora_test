@@ -24,8 +24,9 @@
           Удалить
         </a>
       {% endif %}
-      <a class="btn btn-outline-secondary" href="{% url 'career_test:questions_list' %}">
-        Назад
+      <a class="btn btn-outline-secondary"
+         href="{% if question %}{% url 'career_test:questions_list' %}?lang={{ question.language|urlencode }}&suite={{ question.suite|urlencode }}{% else %}{% url 'career_test:questions_list' %}{% endif %}">
+        Назад к списку
       </a>
     </div>
   </div>
@@ -60,7 +61,11 @@
             <div class="mb-3">
               <label class="form-label">{{ form.suite.label }}</label>
               {{ form.suite }}
-              <div class="form-text">Скрининг — смешанный тест; level_* — углублённый набор на 60 вопросов.</div>
+              <div class="form-text">
+                <strong>fr_core_30</strong> — общий тест FR (30 вопросов);
+                <strong>level_a1</strong>…<strong>level_c2</strong> — углублённые наборы по 60 вопросов;
+                <strong>topic_a1_passe</strong> — passé composé (40 вопросов, два блока на сайте).
+              </div>
               {{ form.suite.errors }}
             </div>
 
@@ -122,9 +127,12 @@
                 <div class="text-muted small">
                   Нужно ровно <b>{{ answers_count }}</b> вариантов. Отметьте <b>один</b> правильный вариант.
                   {% if selected_question_lang == 'fr' %}
-                    Для <b>французского</b> теста: вопрос по-французски, варианты на экране — <b>на русском</b> (поле RU обязательно).
+                    Для <b>французского</b> теста вопрос задаётся полем FR. Для вариантов на экране берётся
+                    <b>первое непустое</b> из полей: <b>RU</b> → FR → EN — поэтому для тематики
+                    <b>passé composé</b> ответы-формы часто вносят в поле <b>«Текст ответа (RU)»</b>
+                    (на экране они показываются как есть, это нормально).
                   {% elif selected_question_lang == 'en' %}
-                    Для <b>английского</b> теста: вопрос по-английски, варианты на экране — <b>на русском</b> (поле RU обязательно).
+                    Для <b>английского</b> теста: вопрос по-английски; для вариантов на экране порядок полей тот же (RU → EN → FR) — заполняйте то поле, которое реально увидит ученик.
                   {% else %}
                     Текст на экране — на языке теста; если пусто, подставляется RU → FR → EN.
                   {% endif %}
@@ -236,7 +244,8 @@
                   Сохранить и следующий
                 </button>
               {% endif %}
-              <a class="btn btn-outline-secondary" href="{% url 'career_test:questions_list' %}">
+              <a class="btn btn-outline-secondary"
+                 href="{% if question %}{% url 'career_test:questions_list' %}?lang={{ question.language|urlencode }}&suite={{ question.suite|urlencode }}{% else %}{% url 'career_test:questions_list' %}{% endif %}">
                 Отмена
               </a>
             </div>

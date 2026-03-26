@@ -2,9 +2,23 @@
 
 {% block title %}Редактор вопросов{% endblock %}
 
+{% block extra_head %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+{% endblock %}
+
 {% block content %}
-  <div class="d-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0">Редактор вопросов и ответов</h1>
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 mb-0">Редактор вопросов и ответов</h1>
+      {% if selected_suite and editor_suite_title %}
+        <p class="text-muted small mb-0 mt-1">
+          Сейчас выбран набор: <strong>{{ editor_suite_title }}</strong>
+          <span class="text-muted">({{ selected_suite }})</span>
+          — в списке <strong>{{ editor_filtered_count }}</strong>
+          {% if editor_filtered_count == 1 %}вопрос{% elif editor_filtered_count > 1 and editor_filtered_count < 5 %}вопроса{% else %}вопросов{% endif %}.
+        </p>
+      {% endif %}
+    </div>
     <a class="btn btn-primary" href="{% url 'career_test:question_create' %}">
       + Создать вопрос
     </a>
@@ -13,9 +27,9 @@
   <div class="mb-3">
     <span class="text-muted small me-2">Язык:</span>
     <a class="btn btn-outline-primary btn-sm {% if not selected_lang %}active{% endif %}"
-       href="?lang=&suite={{ selected_suite|urlencode }}">Все</a>
+       href="?lang=&suite={{ selected_suite|urlencode }}{% if selected_suite == topic_passe_suite and passe_block %}&block={{ passe_block }}{% endif %}">Все</a>
     <a class="btn btn-outline-primary btn-sm {% if selected_lang == 'fr' %}active{% endif %}"
-       href="?lang=fr&suite={{ selected_suite|urlencode }}">Français</a>
+       href="?lang=fr&suite={{ selected_suite|urlencode }}{% if selected_suite == topic_passe_suite and passe_block %}&block={{ passe_block }}{% endif %}">Français</a>
     <a class="btn btn-outline-danger btn-sm {% if selected_lang == 'en' %}active{% endif %}"
        href="?lang=en&suite={{ selected_suite|urlencode }}">English</a>
     <a class="btn btn-outline-success btn-sm {% if selected_lang == 'ru' %}active{% endif %}"
@@ -23,15 +37,78 @@
   </div>
 
   <div class="mb-4">
-    <span class="text-muted small me-2">Набор:</span>
+    <span class="text-muted small me-2 d-inline-block mb-2">Набор теста:</span>
+    <div class="d-flex flex-wrap gap-2 align-items-stretch">
     <a class="btn btn-outline-secondary btn-sm {% if not selected_suite %}active{% endif %}"
        href="?lang={{ selected_lang|urlencode }}&suite=">Все наборы</a>
-    {% for val, label in suite_choices %}
-      <a class="btn btn-outline-secondary btn-sm {% if selected_suite == val %}active{% endif %}"
+
+    {% if selected_lang == 'fr' %}
+      <div class="btn-group editor-suite-dropdown">
+        <button type="button"
+                class="btn btn-outline-secondary btn-sm dropdown-toggle text-start {% if selected_suite == topic_passe_suite %}active{% endif %}"
+                data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="text-muted d-block" style="font-size:0.75rem;">{{ topic_passe_suite }}</span>
+          <span class="fw-medium">FR: passé composé — выбрать блок…</span>
+          {% if selected_suite == topic_passe_suite and passe_block %}
+            <span class="badge bg-secondary ms-1">блок {{ passe_block }}</span>
+          {% endif %}
+        </button>
+        <ul class="dropdown-menu">
+          <li>
+            <a class="dropdown-item" href="?lang=fr&suite={{ topic_passe_suite }}&block=1">
+              <i class="bi bi-1-circle me-1"></i> Блок 1 — вопросы с порядком 1–20
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="?lang=fr&suite={{ topic_passe_suite }}&block=2">
+              <i class="bi bi-2-circle me-1"></i> Блок 2 — вопросы с порядком 21–40
+            </a>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <a class="dropdown-item text-muted" href="?lang=fr&suite={{ topic_passe_suite }}">
+              Все 40 вопросов
+            </a>
+          </li>
+        </ul>
+      </div>
+    {% endif %}
+
+    {% for val, label in suite_choices_editor %}
+      <a class="btn btn-outline-secondary btn-sm text-start {% if selected_suite == val %}active{% endif %}"
          href="?lang={{ selected_lang|urlencode }}&suite={{ val|urlencode }}"
-         title="{{ label }}">{{ val }}</a>
+         data-editor-suite="{{ val }}"
+         title="Код в БД: {{ val }}">
+        <span class="text-muted" style="font-size:0.75rem;">{{ val }}</span><br />
+        <span class="fw-medium">{{ label }}</span>
+      </a>
     {% endfor %}
+    </div>
   </div>
+
+  {% if selected_suite == topic_passe_suite and selected_lang == 'fr' %}
+  <div class="alert alert-info small mb-4" role="alert">
+    <strong>Passé composé (A1):</strong> всего 40 вопросов. На сайте тест идёт <strong>двумя блоками по 20</strong>.
+    {% if passe_block %}
+      Сейчас в списке только <strong>блок {{ passe_block }}</strong> (порядок {% if passe_block == 1 %}1–20{% else %}21–40{% endif %}).
+    {% else %}
+      Список ниже — <strong>все</strong> вопросы набора; чтобы не прокручивать 40 карточек, выберите блок в меню выше.
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if selected_suite == 'fr_core_30' %}
+  <div class="alert alert-primary small mb-4" role="alert">
+    <strong>Это тот же тест, что на главной:</strong> кнопка «Тест 30 вопросов (лексика и грамматика)» запускает
+    <strong>ровно этот набор</strong> (<code>fr_core_30</code>). Ниже только его карточки; в карточке «Редактировать»
+    открываются те же три варианта ответа, что видит ученик (для FR первым берётся текст в поле «RU» у варианта).
+    <div class="mt-2 mb-0">
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'career_test:start_fr_core_30' %}" target="_blank" rel="noopener">
+        Открыть прохождение теста
+      </a>
+    </div>
+  </div>
+  {% endif %}
 
   <div class="row">
     {% for q in questions %}
@@ -42,7 +119,11 @@
               <div>
                 <div class="text-muted small">ID: {{ q.id }}</div>
                 <div class="h5 mb-1">{{ q.get_language_display }}</div>
-                <div class="text-muted small">Порядок: {{ q.order }} · {{ q.suite }}</div>
+                <div class="text-muted small">
+                  Порядок: <strong>{{ q.order }}</strong>
+                  · <span title="{{ q.suite }}">{{ q.get_suite_display }}</span>
+                  · CEFR: {{ q.cefr_level }}
+                </div>
               </div>
             </div>
 
@@ -79,4 +160,3 @@
     {% endfor %}
   </div>
 {% endblock %}
-

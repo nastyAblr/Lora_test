@@ -1,9 +1,11 @@
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from .data.topic_passe_compose_a1 import passe_compose_block_bounds
 from .forms import QuestionForm, ChoiceInlineFormSet
 from .models import Question
 
@@ -24,18 +26,52 @@ def _next_question_same_language(question: Question):
 def questions_list(request):
     lang = request.GET.get("lang") or ""
     suite = request.GET.get("suite") or ""
+    passe_block = None
+    if suite == Question.SUITE_TOPIC_A1_PASSE:
+        br = request.GET.get("block") or ""
+        if br in ("1", "2"):
+            passe_block = int(br)
+
+    # Эти наборы в проекте только для language=fr; иначе с lang=en|ru список пустой и кажется «сломанным».
+    if suite in (Question.SUITE_FR_CORE_30, Question.SUITE_TOPIC_A1_PASSE) and lang != "fr":
+        q = request.GET.copy()
+        q["lang"] = "fr"
+        return HttpResponseRedirect(f"{reverse('career_test:questions_list')}?{q.urlencode()}")
+
     qs = Question.objects.all().order_by("language", "suite", "order")
     if lang in {"fr", "en", "ru"}:
         qs = qs.filter(language=lang)
     suite_choices = dict(Question.SUITE_CHOICES)
     if suite in suite_choices:
         qs = qs.filter(suite=suite)
+        if suite == Question.SUITE_TOPIC_A1_PASSE and passe_block in (1, 2):
+            lo, hi = passe_compose_block_bounds(passe_block)
+            qs = qs.filter(order__gte=lo, order__lte=hi)
+
+    editor_filtered_count = qs.count()
+    editor_suite_title = suite_choices.get(suite) if suite else None
+
+    # Скрининг (mixed) на сайте используется, но в списке редактора не показываем — только целевые наборы.
+    suite_rows = [
+        (v, lab)
+        for v, lab in Question.SUITE_CHOICES
+        if v != Question.SUITE_MIXED
+    ]
+    if lang == "fr":
+        suite_rows = [
+            (v, lab) for v, lab in suite_rows if v != Question.SUITE_TOPIC_A1_PASSE
+        ]
 
     context = {
         "questions": qs,
         "selected_lang": lang,
         "selected_suite": suite,
         "suite_choices": Question.SUITE_CHOICES,
+        "suite_choices_editor": suite_rows,
+        "passe_block": passe_block,
+        "topic_passe_suite": Question.SUITE_TOPIC_A1_PASSE,
+        "editor_filtered_count": editor_filtered_count,
+        "editor_suite_title": editor_suite_title,
     }
     return render(request, "career_test/editor/questions_list.html", context)
 
@@ -116,6 +152,10 @@ def question_edit(request, pk: int):
     answers_count = request.session.get(answers_count_key, default_answers_count)
     if answers_count not in {2, 3, 4, 5}:
         answers_count = default_answers_count
+    # Не прячем уже сохранённые варианты, если в сессии осталось меньшее число полей.
+    answers_count = max(answers_count, default_answers_count)
+    if answers_count > 5:
+        answers_count = 5
     request.session[answers_count_key] = answers_count
 
     if request.method == "POST":
@@ -176,9 +216,11 @@ def question_delete(request, pk: int):
     question = get_object_or_404(Question, pk=pk)
 
     if request.method == "POST":
+        lang_q = question.language
+        suite_q = question.suite
         question.delete()
         messages.success(request, "Вопрос удалён.")
-        return redirect("career_test:questions_list")
+        return redirect(f"{reverse('career_test:questions_list')}?lang={lang_q}&suite={suite_q}")
 
     return render(
         request,

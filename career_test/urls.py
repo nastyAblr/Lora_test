@@ -18,6 +18,11 @@ urlpatterns = [
         views.start_passe_compose_a1,
         name='start_passe_compose_a1',
     ),
+    path(
+        'start-fr-core-30/',
+        views.start_fr_core_30,
+        name='start_fr_core_30',
+    ),
     path('question/<int:question_order>/', views.test_question, name='test_question'),
     path('result/', views.test_result, name='test_result'),
     path('result/<int:result_id>/', views.test_result_detail, name='test_result_detail'),

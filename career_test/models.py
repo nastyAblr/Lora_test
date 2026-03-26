@@ -33,8 +33,10 @@ class Question(models.Model):
 
     SUITE_MIXED = 'mixed'
     SUITE_TOPIC_A1_PASSE = 'topic_a1_passe'
+    SUITE_FR_CORE_30 = 'fr_core_30'
     SUITE_CHOICES = [
         (SUITE_MIXED, 'Скрининг (смешанный)'),
+        (SUITE_FR_CORE_30, 'FR: общий тест (30 вопросов)'),
         (SUITE_TOPIC_A1_PASSE, 'FR: A1 — passé composé (тематический)'),
         ('level_a1', 'Углублённый тест A1 (60 вопросов)'),
         ('level_a2', 'Углублённый тест A2 (60 вопросов)'),

@@ -44,6 +44,8 @@
             {% if topic_passe_block %}
               Пройден <strong>блок {{ topic_passe_block }}</strong> из {{ topic_passe_num_blocks }} (по {{ passe_compose_block_size }} вопросов).
             {% endif %}
+          {% elif finished_fr_core_30 %}
+            Общий тест по французскому: <strong>{{ fr_core_30_target }} вопросов</strong> (набор fr_core_30).
           {% else %}
             Скрининговый смешанный тест по уровням A1–C2.
           {% endif %}
@@ -65,6 +67,12 @@
             Результат по теме{% if topic_passe_block %} (блок {{ topic_passe_block }}){% endif %}:
             <strong>{{ correct_count }} / {{ total_questions }}</strong> верно.
             Рекомендация уровня ниже ориентировочная (все вопросы размечены как A1).
+          </p>
+        {% elif finished_fr_core_30 %}
+          <h3 class="h5 mb-2">Общий тест français</h3>
+          <p class="mb-0 text-muted">
+            Верно: <strong>{{ correct_count }} / {{ total_questions }}</strong>.
+            Уровень ниже по разметке вопросов A1–A2.
           </p>
         {% else %}
           <h3 class="h5 mb-2">{{ recommended_cefr_label }}</h3>
@@ -108,6 +116,8 @@
           Статистика по этому углублённому тесту.
         {% elif finished_topic_test %}
           По меткам CEFR на вопросах этого набора.
+        {% elif finished_fr_core_30 %}
+          Распределение по меткам CEFR на вопросах набора fr_core_30.
         {% else %}
           Здесь видно, по скольким вопросам каждой полосы (A1–C2) вы ответили верно.
           Итоговый уровень выводится снизу вверх: нужна доля верных не ниже 50% минимум по двум вопросам в полосе; один случайный верный ответ на высоком уровне уровень сам по себе не повышает.
@@ -162,6 +172,18 @@
           Углублённые тесты по {{ level_deep_target }} вопросов на уровни A1–C2 доступны для
           <strong>французского</strong> и <strong>английского</strong>. Для русского скрининга отдельная углублённая ветка пока не подключена.
         </div>
+      {% elif finished_fr_core_30 and test_language == 'fr' %}
+        <div class="quiz-course-card p-4 rounded-4 mb-0">
+          <p class="text-muted small mb-3">Другие проверки français — на главной.</p>
+          <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <a href="{% url 'career_test:start_fr_core_30' %}" class="btn btn-lg quiz-submit-btn px-4">
+              <i class="bi bi-arrow-repeat me-2"></i>Снова общий тест ({{ fr_core_30_target }})
+            </a>
+            <a href="{% url 'career_test:start_level_test' 'a1' %}?lang=fr" class="btn btn-lg btn-outline-secondary px-4">
+              Углублённый A1
+            </a>
+          </div>
+        </div>
       {% elif finished_topic_test and topic_test_label and test_language == 'fr' %}
         <div class="quiz-course-card p-4 rounded-4 mb-0">
           <p class="text-muted small mb-3">
@@ -187,7 +209,7 @@
     </div>
 
     <div class="d-flex flex-wrap gap-2 justify-content-center pt-2">
-      <a href="{% url 'career_test:start_test' %}?lang={{ test_language }}" class="btn btn-lg quiz-submit-btn px-4">
+      <a href="{% if test_language == 'fr' %}{% url 'career_test:start_fr_core_30' %}{% else %}{% url 'career_test:start_test' %}?lang={{ test_language }}{% endif %}" class="btn btn-lg quiz-submit-btn px-4">
         <i class="bi bi-arrow-repeat me-2"></i>Пройти тест снова
       </a>
       <a href="{% url 'career_test:main' %}" class="btn btn-lg btn-outline-secondary px-4">

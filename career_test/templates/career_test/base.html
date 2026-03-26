@@ -26,7 +26,7 @@
       <ul class="navbar-nav ms-auto">
         <!-- Французский -->
         <li class="nav-item">
-          <a class="nav-link btn btn-success text-white mx-1" href="{% url 'career_test:start_test' %}?lang=fr">
+          <a class="nav-link btn btn-success text-white mx-1" href="{% url 'career_test:start_fr_core_30' %}" title="Общий тест 30 вопросов (fr_core_30), как в редакторе">
             Français
           </a>
         </li>
@@ -38,7 +38,8 @@
         </li>
         <!-- Пройти заново -->
         <li class="nav-item">
-          <a class="nav-link btn btn-primary text-white mx-1" href="{% url 'career_test:start_test' %}">
+          <a class="nav-link btn btn-primary text-white mx-1"
+             href="{% if request.session.test_language == 'fr' %}{% url 'career_test:start_fr_core_30' %}{% elif request.session.test_language == 'en' %}{% url 'career_test:start_test' %}?lang=en{% elif request.session.test_language == 'ru' %}{% url 'career_test:start_test' %}?lang=ru{% else %}{% url 'career_test:main' %}{% endif %}">
             Пройти заново
           </a>
         </li>

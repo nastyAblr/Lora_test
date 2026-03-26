@@ -37,6 +37,8 @@
             {% if topic_passe_block %}
               Блок <strong>{{ topic_passe_block }}</strong> из {{ topic_passe_num_blocks }}.
             {% endif %}
+          {% elif finished_fr_core_30 %}
+            Общий тест français, <strong>{{ fr_core_30_target }} вопросов</strong>.
           {% else %}
             Скрининговый смешанный тест по уровням A1–C2.
           {% endif %}
@@ -56,6 +58,11 @@
           <h3 class="h5 mb-2">{{ topic_test_label }}{% if topic_passe_block %} — блок {{ topic_passe_block }}/{{ topic_passe_num_blocks }}{% endif %}</h3>
           <p class="mb-0 text-muted">
             Верных: <strong>{{ correct_count }} / {{ total_questions }}</strong> (passé composé, A1).
+          </p>
+        {% elif finished_fr_core_30 %}
+          <h3 class="h5 mb-2">Общий тест français</h3>
+          <p class="mb-0 text-muted">
+            Верных: <strong>{{ correct_count }} / {{ total_questions }}</strong>.
           </p>
         {% else %}
           <h3 class="h5 mb-2">{{ recommended_cefr_label }}</h3>
@@ -94,7 +101,7 @@
         </table>
       </div>
       <p class="small text-muted mt-2 mb-0">
-        {% if finished_deep_test %}Статистика по этому углублённому тесту.{% elif finished_topic_test %}По меткам CEFR на вопросах набора.{% else %}Вопросы смешанного теста по метке CEFR.{% endif %}
+        {% if finished_deep_test %}Статистика по этому углублённому тесту.{% elif finished_topic_test %}По меткам CEFR на вопросах набора.{% elif finished_fr_core_30 %}По меткам CEFR на вопросах fr_core_30.{% else %}Вопросы смешанного теста по метке CEFR.{% endif %}
       </p>
     </div>
     {% endif %}
@@ -132,6 +139,15 @@
       {% elif deep_level_note_ru_only %}
         <div class="alert alert-info border-0 quiz-empty-courses mb-0">
           Углублённые тесты A1–C2 — для французского и английского; для русского скрининга эта ветка пока не подключена.
+        </div>
+      {% elif finished_fr_core_30 and test_language == 'fr' %}
+        <div class="quiz-course-card p-4 rounded-4 mb-0">
+          <a href="{% url 'career_test:start_fr_core_30' %}" class="btn btn-lg quiz-submit-btn px-4 me-2">
+            Снова общий тест ({{ fr_core_30_target }})
+          </a>
+          <a href="{% url 'career_test:start_level_test' 'a1' %}?lang=fr" class="btn btn-lg btn-outline-secondary px-4">
+            Углублённый A1
+          </a>
         </div>
       {% elif finished_topic_test and topic_test_label and test_language == 'fr' %}
         <div class="quiz-course-card p-4 rounded-4 mb-0">
