@@ -167,6 +167,32 @@
     </div>
 </div>
 
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-bookmark-star text-info"></i>
+                    Тематика (FR)
+                </h5>
+                <p class="card-text text-muted small mb-3">
+                    Отдельные короткие тесты по грамматике. <strong>Passé composé</strong> (A1) разбит на
+                    <strong>два блока по 20 вопросов</strong> — можно пройти по очереди или выборочно.
+                </p>
+                <p class="small fw-semibold mb-2">Passé composé — A1</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-info btn-sm" href="{% url 'career_test:start_passe_compose_a1' %}?block=1">
+                        Блок 1 (20 вопросов)
+                    </a>
+                    <a class="btn btn-outline-info btn-sm" href="{% url 'career_test:start_passe_compose_a1' %}?block=2">
+                        Блок 2 (20 вопросов)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Информационные карточки -->
 <div class="row mt-5">
     <div class="col-md-4 mb-4">

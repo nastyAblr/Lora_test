@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 import logging, random, time
 from .cefr_utils import (
     CEFR_DISPLAY_RU,
@@ -12,6 +12,12 @@ from .cefr_utils import (
     recommend_for_session,
     suite_to_cefr,
 )
+from .data.topic_passe_compose_a1 import (
+    BLOCK_SIZE as PASSE_COMPOSE_BLOCK_SIZE,
+    NUM_BLOCKS as PASSE_COMPOSE_NUM_BLOCKS,
+    TARGET as PASSE_COMPOSE_A1_TARGET,
+    passe_compose_block_bounds,
+)
 from .models import Question, Choice, Tag, ResultProfile, UserTestResult, Course
 from django.views.generic import TemplateView
 from django.contrib import messages  # Добавьте этот импорт!
@@ -20,11 +26,45 @@ logger = logging.getLogger(__name__)
 
 LEVEL_DEEP_QUESTION_TARGET = 60
 
+TOPIC_SUITE_TITLE_RU = {
+    Question.SUITE_TOPIC_A1_PASSE: "A1 — passé composé",
+}
+
 RESULT_CATEGORY_RU = {
     "fr": "Французский язык",
     "en": "Английский язык",
     "ru": "Русский язык",
 }
+
+
+def _session_topic_passe_block(request) -> int | None:
+    b = request.session.get('topic_passe_block')
+    return b if b in (1, 2) else None
+
+
+def _infer_topic_passe_block_from_answers(answers: dict, language: str, suite: str) -> int | None:
+    if suite != Question.SUITE_TOPIC_A1_PASSE or not answers:
+        return None
+    q_ids = []
+    for k in answers:
+        try:
+            q_ids.append(int(k))
+        except (TypeError, ValueError):
+            continue
+    if not q_ids:
+        return None
+    orders = list(
+        Question.objects.filter(
+            pk__in=q_ids,
+            language=language,
+            suite=suite,
+        ).values_list('order', flat=True),
+    )
+    if not orders:
+        return None
+    if max(orders) <= PASSE_COMPOSE_BLOCK_SIZE:
+        return 1
+    return 2
 
 
 class MainPageView(TemplateView):
@@ -86,6 +126,7 @@ def start_test(request):
     request.session['start_time'] = int(time.time())
     request.session['test_in_progress'] = True
     request.session['test_suite'] = Question.SUITE_MIXED
+    request.session.pop('topic_passe_block', None)
 
     # Первый вопрос скрининга (смешанный набор)
     try:
@@ -131,6 +172,7 @@ def start_level_test(request, level_slug):
     request.session['answers'] = {}
     request.session['start_time'] = int(time.time())
     request.session['test_in_progress'] = True
+    request.session.pop('topic_passe_block', None)
 
     first_question = Question.objects.filter(
         language=lang, suite=suite,
@@ -139,6 +181,59 @@ def start_level_test(request, level_slug):
         messages.error(request, "Вопросы для этого уровня не найдены.")
         return redirect('career_test:main')
 
+    return redirect('career_test:test_question', question_order=first_question.order)
+
+
+def start_passe_compose_a1(request):
+    """Тематический тест A1: passé composé — два блока по PASSE_COMPOSE_BLOCK_SIZE вопросов (?block=1|2)."""
+    lang = request.GET.get('lang') or request.session.get('test_language')
+    if lang and lang != 'fr':
+        messages.info(
+            request,
+            "Тест passé composé A1 доступен только на французском; язык переключён на français.",
+        )
+    try:
+        block = int(request.GET.get('block') or '1')
+    except (TypeError, ValueError):
+        block = 1
+    if block not in tuple(range(1, PASSE_COMPOSE_NUM_BLOCKS + 1)):
+        messages.error(request, "Укажите блок теста: ?block=1 или ?block=2.")
+        return redirect('career_test:main')
+
+    request.session['test_language'] = 'fr'
+    suite = Question.SUITE_TOPIC_A1_PASSE
+    total_fr = Question.objects.filter(language='fr', suite=suite).count()
+    if total_fr < PASSE_COMPOSE_A1_TARGET:
+        messages.error(
+            request,
+            f"Для тематического теста passé composé в базе только {total_fr} вопросов "
+            f"(нужно {PASSE_COMPOSE_A1_TARGET}).",
+        )
+        return redirect('career_test:main')
+
+    lo, hi = passe_compose_block_bounds(block)
+    n = Question.objects.filter(
+        language='fr', suite=suite, order__gte=lo, order__lte=hi,
+    ).count()
+    if n < PASSE_COMPOSE_BLOCK_SIZE:
+        messages.error(
+            request,
+            f"Для блока {block} собрано только {n} вопросов (нужно {PASSE_COMPOSE_BLOCK_SIZE}).",
+        )
+        return redirect('career_test:main')
+
+    request.session['test_suite'] = suite
+    request.session['topic_passe_block'] = block
+    request.session['answers'] = {}
+    request.session['start_time'] = int(time.time())
+    request.session['test_in_progress'] = True
+
+    first_question = Question.objects.filter(
+        language='fr', suite=suite, order__gte=lo, order__lte=hi,
+    ).order_by('order').first()
+    if not first_question:
+        messages.error(request, "Вопросы для этого теста не найдены.")
+        return redirect('career_test:main')
     return redirect('career_test:test_question', question_order=first_question.order)
 
 
@@ -151,6 +246,17 @@ def test_question(request, question_order):
     # Получаем язык теста из сессии
     language = request.session.get('test_language', 'fr')
     test_suite = request.session.get('test_suite', Question.SUITE_MIXED)
+    topic_passe_block = (
+        _session_topic_passe_block(request)
+        if test_suite == Question.SUITE_TOPIC_A1_PASSE
+        else None
+    )
+    if test_suite == Question.SUITE_TOPIC_A1_PASSE and topic_passe_block is None:
+        messages.warning(
+            request,
+            "Сессия блока passé composé устарела. Начните тест с главной страницы (блок 1 или 2).",
+        )
+        return redirect('career_test:main')
 
     # Вопрос — на языке теста. Для французского и английского теста варианты ответа — на русском.
     if language in ('fr', 'en'):
@@ -167,6 +273,19 @@ def test_question(request, question_order):
         )
     except Exception:
         question = get_object_or_404(Question, order=question_order)
+
+    if topic_passe_block is not None:
+        lo, hi = passe_compose_block_bounds(topic_passe_block)
+        if not (lo <= question.order <= hi):
+            first_q = Question.objects.filter(
+                language=language,
+                suite=test_suite,
+                order__gte=lo,
+                order__lte=hi,
+            ).order_by('order').first()
+            if first_q:
+                return redirect('career_test:test_question', question_order=first_q.order)
+            raise Http404()
 
     def _question_display_text(q):
         for attr in (f'text_{language}', 'text_ru', 'text_fr', 'text_en'):
@@ -195,12 +314,14 @@ def test_question(request, question_order):
         random.Random(seed).shuffle(choices_list)
 
     try:
-        questions_seq = list(
-            Question.objects.filter(
-                language=language,
-                suite=test_suite,
-            ).order_by('order')
-        )
+        qbase = Question.objects.filter(
+            language=language,
+            suite=test_suite,
+        ).order_by('order')
+        if topic_passe_block is not None:
+            lo, hi = passe_compose_block_bounds(topic_passe_block)
+            qbase = qbase.filter(order__gte=lo, order__lte=hi)
+        questions_seq = list(qbase)
     except Exception:
         questions_seq = list(Question.objects.order_by('order'))
 
@@ -220,11 +341,15 @@ def test_question(request, question_order):
             request.session['answers'] = answers
 
         try:
-            next_question = Question.objects.filter(
+            nxt = Question.objects.filter(
                 language=language,
                 suite=test_suite,
                 order__gt=question.order,
-            ).order_by('order').first()
+            ).order_by('order')
+            if topic_passe_block is not None:
+                lo, hi = passe_compose_block_bounds(topic_passe_block)
+                nxt = nxt.filter(order__lte=hi)
+            next_question = nxt.first()
         except Exception:
             next_question = Question.objects.filter(
                 order__gt=question.order,
@@ -248,6 +373,10 @@ def test_question(request, question_order):
         'is_last_question': is_last_question,
         'language': language,
         'test_suite': test_suite,
+        'topic_test_title_ru': TOPIC_SUITE_TITLE_RU.get(test_suite),
+        'topic_passe_block': topic_passe_block,
+        'topic_passe_num_blocks': PASSE_COMPOSE_NUM_BLOCKS,
+        'passe_compose_block_size': PASSE_COMPOSE_BLOCK_SIZE,
     })
 
 
@@ -399,12 +528,18 @@ def test_result(request):
 
     language = request.session.get('test_language', 'fr')
     test_suite = request.session.get('test_suite', Question.SUITE_MIXED)
+    topic_passe_block = _session_topic_passe_block(request)
+    if test_suite == Question.SUITE_TOPIC_A1_PASSE and topic_passe_block is None:
+        topic_passe_block = _infer_topic_passe_block_from_answers(answers, language, test_suite)
 
     try:
-        total_questions_on_language = Question.objects.filter(
-            language=language,
-            suite=test_suite,
-        ).count()
+        if test_suite == Question.SUITE_TOPIC_A1_PASSE and topic_passe_block in (1, 2):
+            total_questions_on_language = PASSE_COMPOSE_BLOCK_SIZE
+        else:
+            total_questions_on_language = Question.objects.filter(
+                language=language,
+                suite=test_suite,
+            ).count()
     except Exception:
         total_questions_on_language = Question.objects.filter(language=language).count()
 
@@ -427,11 +562,13 @@ def test_result(request):
         messages.error(request, 'Ошибка при расчете результатов')
         return redirect('career_test:main')
 
-    for key in ('start_time', 'end_time', 'answers', 'test_in_progress', 'test_suite'):
+    for key in ('start_time', 'end_time', 'answers', 'test_in_progress', 'test_suite', 'topic_passe_block'):
         request.session.pop(key, None)
 
     correct_count = TestResultCalculator.count_correct_answers(answers)
     finished_deep = test_suite.startswith('level_')
+    finished_topic_test = test_suite.startswith('topic_')
+    topic_test_label = TOPIC_SUITE_TITLE_RU.get(test_suite)
     deep_cefr = suite_to_cefr(test_suite) if finished_deep else None
     deep_slug = CEFR_TO_SLUG.get(deep_cefr or '', '')
     next_deep_slug = None
@@ -469,12 +606,17 @@ def test_result(request):
         'recommended_cefr_label': CEFR_DISPLAY_RU.get(recommended_cefr, recommended_cefr),
         'cefr_breakdown_rows': cefr_breakdown_rows,
         'finished_deep_test': finished_deep,
+        'finished_topic_test': finished_topic_test,
+        'topic_test_label': topic_test_label,
+        'topic_passe_block': topic_passe_block,
+        'topic_passe_num_blocks': PASSE_COMPOSE_NUM_BLOCKS,
+        'passe_compose_block_size': PASSE_COMPOSE_BLOCK_SIZE,
         'deep_cefr': deep_cefr,
         'deep_cefr_label': CEFR_DISPLAY_RU.get(deep_cefr, deep_cefr) if deep_cefr else '',
         'deep_test_slug': deep_slug,
         'next_deep_slug': next_deep_slug,
         'recommended_level_slug': recommended_slug,
-        'show_deep_level_cta': (not finished_deep) and deep_ready,
+        'show_deep_level_cta': (not finished_deep) and (not finished_topic_test) and deep_ready,
         'show_next_level_cta': finished_deep and bool(next_deep_slug),
         'deep_level_note_ru_only': (not finished_deep) and language == 'ru',
         'level_deep_target': LEVEL_DEEP_QUESTION_TARGET,
@@ -496,10 +638,16 @@ def test_result_detail(request, result_id):
     answers = result.answers or {}
     correct_count = TestResultCalculator.count_correct_answers(answers)
     test_suite = getattr(result, 'suite', None) or Question.SUITE_MIXED
-    total_questions = Question.objects.filter(
-        language=result.test_language,
-        suite=test_suite,
-    ).count()
+    topic_passe_block_detail = _infer_topic_passe_block_from_answers(
+        answers, result.test_language, test_suite,
+    )
+    if test_suite == Question.SUITE_TOPIC_A1_PASSE and topic_passe_block_detail in (1, 2):
+        total_questions = PASSE_COMPOSE_BLOCK_SIZE
+    else:
+        total_questions = Question.objects.filter(
+            language=result.test_language,
+            suite=test_suite,
+        ).count()
 
     cefr_breakdown_raw = result.cefr_breakdown or {}
     if not cefr_breakdown_raw:
@@ -513,6 +661,8 @@ def test_result_detail(request, result_id):
 
     cefr_breakdown_rows = breakdown_for_template(cefr_breakdown_raw)
     finished_deep = test_suite.startswith('level_')
+    finished_topic_test = test_suite.startswith('topic_')
+    topic_test_label = TOPIC_SUITE_TITLE_RU.get(test_suite)
     deep_cefr = suite_to_cefr(test_suite) if finished_deep else None
     deep_slug = CEFR_TO_SLUG.get(deep_cefr or '', '')
     next_deep_slug = None
@@ -550,12 +700,17 @@ def test_result_detail(request, result_id):
         'recommended_cefr_label': CEFR_DISPLAY_RU.get(recommended_cefr, recommended_cefr),
         'cefr_breakdown_rows': cefr_breakdown_rows,
         'finished_deep_test': finished_deep,
+        'finished_topic_test': finished_topic_test,
+        'topic_test_label': topic_test_label,
+        'topic_passe_block': topic_passe_block_detail,
+        'topic_passe_num_blocks': PASSE_COMPOSE_NUM_BLOCKS,
+        'passe_compose_block_size': PASSE_COMPOSE_BLOCK_SIZE,
         'deep_cefr': deep_cefr,
         'deep_cefr_label': CEFR_DISPLAY_RU.get(deep_cefr, deep_cefr) if deep_cefr else '',
         'deep_test_slug': deep_slug,
         'next_deep_slug': next_deep_slug,
         'recommended_level_slug': recommended_slug,
-        'show_deep_level_cta': (not finished_deep) and deep_ready,
+        'show_deep_level_cta': (not finished_deep) and (not finished_topic_test) and deep_ready,
         'show_next_level_cta': finished_deep and bool(next_deep_slug),
         'deep_level_note_ru_only': (not finished_deep) and result.test_language == 'ru',
         'level_deep_target': LEVEL_DEEP_QUESTION_TARGET,

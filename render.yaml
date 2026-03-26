@@ -1,0 +1,25 @@
+# Render → New → Blueprint → подключите этот репозиторий (корень = папка с manage.py).
+# Обязательно задайте DATABASE_URL (PostgreSQL: Render / Neon / Supabase) и DATABASE_SSL_REQUIRE=true,
+# иначе на production будет SQLite на эфемерном диске (данные пропадут при redeploy).
+
+services:
+  - type: web
+    name: career-test
+    runtime: python
+    plan: free
+    buildCommand: chmod +x build.sh && ./build.sh
+    startCommand: gunicorn tester.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      # В панели Render добавьте вручную (или через Neon и т.п.):
+      # DATABASE_URL=postgres://...
+      # DATABASE_SSL_REQUIRE=true

@@ -133,6 +133,8 @@ def recommend_for_session(
     cefr = suite_to_cefr(test_suite)
     if cefr:
         return cefr, breakdown
+    if test_suite.startswith("topic_a1_"):
+        return "A1", breakdown
     return infer_recommended_cefr(breakdown), breakdown
 
 
